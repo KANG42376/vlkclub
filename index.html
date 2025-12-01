@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="VLK电竞点单中转站">
+    <title>VLK电竞点单中转站</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .big-spinner {
+            width: 120px;
+            height: 120px;
+            border: 10px solid rgba(108, 92, 231, 0.3);
+            border-top: 10px solid #6c5ce7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+        
+        .loading-text {
+            color: #a29bfe;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .loading-subtext {
+            color: #a29bfe;
+            font-size: 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            opacity: 1;
+        }
+        
+        .main-content {
+            display: none;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a29bfe;
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 1.8rem;
+            margin: 30px 0 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #6c5ce7;
+            display: inline-block;
+        }
+        
+        .price-tables {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .price-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .price-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .price-image-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(90deg, #2d2d4a 25%, #3a3a5a 50%, #2d2d4a 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        .price-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .price-image.loaded {
+            opacity: 1;
+        }
+        
+        .price-label {
+            padding: 15px;
+            text-align: center;
+            background: rgba(108, 92, 231, 0.8);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .qr-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .qr-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .qr-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .qr-title {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #a29bfe;
+        }
+        
+        .qr-image-container {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 15px;
+            background: #fff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(90deg, #2d2d4a 25%, #3a3a5a 50%, #2d2d4a 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        .qr-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .qr-image.loaded {
+            opacity: 1;
+        }
+        
+        .qr-image-container:hover {
+            transform: scale(1.05);
+        }
+        
+        .qr-desc {
+            color: #ddd;
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+        }
+        
+        .scan-hint {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #a29bfe;
+            font-size: 0.9rem;
+        }
+        
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+        
+        .image-viewer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            touch-action: none;
+            user-select: none;
+        }
+        
+        .image-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s ease;
+        }
+        
+        .viewer-image {
+            max-width: 100%;
+            max-height: 100%;
+            transform-origin: center center;
+            transition: transform 0.1s ease;
+        }
+        
+        .viewer-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 1002;
+        }
+        
+        .control-btn {
+            background: rgba(108, 92, 231, 0.8);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(108, 92, 231, 1);
+            transform: translateY(-2px);
+        }
+        
+        .close-viewer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 2rem;
+            background: rgba(0, 0, 0, 0.5);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1002;
+            transition: all 0.3s ease;
+        }
+        
+        .close-viewer:hover {
+            background: rgba(0, 0, 0, 0.7);
+            transform: scale(1.1);
+        }
+        
+        .zoom-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1002;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 90%;
+            max-height: 90%;
+            text-align: center;
+            position: relative;
+        }
+        
+        .modal-qr {
+            width: 300px;
+            height: 300px;
+            max-width: 100%;
+            background: #fff;
+            border-radius: 10px;
+            margin: 0 auto 15px;
+            overflow: hidden;
+        }
+        
+        .modal-qr img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            z-index: 1001;
+        }
+        
+        .close-modal:hover {
+            color: #a29bfe;
+        }
+        
+        .modal-title {
+            margin-bottom: 15px;
+            color: #a29bfe;
+            font-size: 1.5rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #a29bfe;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .price-tables {
+                grid-template-columns: 1fr;
+            }
+            
+            .qr-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                padding: 15px;
+            }
+            
+            .modal-qr {
+                width: 250px;
+                height: 250px;
+            }
+            
+            .viewer-controls {
+                bottom: 20px;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="big-spinner"></div>
+        <div class="loading-text">正在检测安全环境</div>
+        <div class="loading-subtext">请稍候...</div>
+    </div>
+
+    <div class="main-content">
+        <div class="container">
+            <header>
+                <h1>VLK电竞点单中转站</h1>
+                <p class="subtitle">Virtuous Legion of Kings</p>
+            </header>
+            
+            <h2 class="section-title">添加客服</h2>
+            <div class="qr-section">
+                <div class="qr-card">
+                    <h3 class="qr-title">客服微信【1】</h3>
+                    <div class="qr-image-container" onclick="openQrModal(1)">
+                        <img data-src="qrcode1.webp" alt="客服微信1二维码" class="qr-image">
+                    </div>
+                    <p class="qr-desc">扫描二维码添加客服微信（优先+）</p>
+                    <div class="scan-hint">
+                        <span>微信长按扫一扫</span>
+                    </div>
+                </div>
+                
+                <div class="qr-card">
+                    <h3 class="qr-title">客服微信【2】</h3>
+                    <div class="qr-image-container" onclick="openQrModal(2)">
+                        <img data-src="qrcode2.webp" alt="客服微信2二维码（异常+）" class="qr-image">
+                    </div>
+                    <p class="qr-desc">扫描二维码添加客服微信（异常+）</p>
+                    <div class="scan-hint">
+                        <span>微信长按扫一扫</span>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 class="section-title">价格表（点击放大）</h2>
+            <div class="price-tables">
+                <div class="price-card" onclick="openPriceModal(1)">
+                    <div class="price-image-container">
+                        <img data-src="price1.webp" alt="CS2价格表" class="price-image">
+                    </div>
+                    <div class="price-label">CS2 价格表</div>
+                </div>
+                
+                <div class="price-card" onclick="openPriceModal(2)">
+                    <div class="price-image-container">
+                        <img data-src="price2.webp" alt="三角洲价格表" class="price-image">
+                    </div>
+                    <div class="price-label">三角洲行动 价格表</div>
+                </div>
+                
+                <div class="price-card" onclick="openPriceModal(3)">
+                    <div class="price-image-container">
+                        <img data-src="price3.webp" alt="无畏契约价格表" class="price-image">
+                    </div>
+                    <div class="price-label">无畏契约 价格表</div>
+                </div>
+            </div>
+            
+            <footer>
+                <p>VLK电竞 &copy; 2025 版权 | 设计 所有</p>
+            </footer>
+        </div>
+
+        <div class="image-viewer" id="imageViewer">
+            <div class="image-container" id="imageContainer">
+                <img id="viewerImage" src="" alt="" class="viewer-image">
+            </div>
+            <div class="close-viewer" onclick="closeImageViewer()">×</div>
+            <div class="zoom-indicator" id="zoomIndicator">100%</div>
+            <div class="viewer-controls">
+                <button class="control-btn" onclick="zoomOut()">缩小</button>
+                <button class="control-btn" onclick="resetZoom()">重置</button>
+                <button class="control-btn" onclick="zoomIn()">放大</button>
+            </div>
+        </div>
+
+        <div class="modal" id="qrModal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal()">&times;</span>
+                <h3 class="modal-title" id="qrModalTitle">客服微信</h3>
+                <div class="modal-qr">
+                    <img id="modalQrImage" src="" alt="放大二维码">
+                </div>
+                <p>长按扫描二维码</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingScreen = document.getElementById('loading-screen');
+            const mainContent = document.querySelector('.main-content');
+            
+            loadingScreen.style.display = 'flex';
+            mainContent.style.display = 'none';
+            
+            setTimeout(function() {
+                loadingScreen.style.display = 'none';
+                mainContent.style.display = 'block';
+                initLazyLoading();
+            }, 3000);
+        });
+
+        function initLazyLoading() {
+            const lazyImages = document.querySelectorAll('img[data-src]');
+            const imageObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target;
+                        const src = img.getAttribute('data-src');
+                        
+                        const tempImg = new Image();
+                        tempImg.onload = function() {
+                            img.src = src;
+                            img.classList.add('loaded');
+                            img.removeAttribute('data-src');
+                        };
+                        tempImg.src = src;
+                        
+                        imageObserver.unobserve(img);
+                    }
+                });
+            }, {
+                rootMargin: '50px 0px',
+                threshold: 0.1
+            });
+            
+            lazyImages.forEach(img => {
+                imageObserver.observe(img);
+            });
+            
+            const criticalImages = [
+                'qrcode1.webp',
+                'price1.webp'
+            ];
+            
+            criticalImages.forEach(src => {
+                const img = new Image();
+                img.src = src;
+            });
+        }
+
+        let currentScale = 1;
+        let currentX = 0;
+        let currentY = 0;
+        let isDragging = false;
+        let startX, startY;
+        let initialDistance = 0;
+        let initialScale = 1;
+
+        const imageViewer = document.getElementById('imageViewer');
+        const imageContainer = document.getElementById('imageContainer');
+        const viewerImage = document.getElementById('viewerImage');
+        const zoomIndicator = document.getElementById('zoomIndicator');
+
+        function openPriceModal(priceNumber) {
+            const titles = ["CS2 价格表", "三角洲行动 价格表", "无畏契约 价格表"];
+            viewerImage.src = `price${priceNumber}.webp`;
+            
+            currentScale = 1;
+            currentX = 0;
+            currentY = 0;
+            updateViewerTransform();
+            
+            imageViewer.style.display = 'block';
+        }
+
+        function updateViewerTransform() {
+            viewerImage.style.transform = `scale(${currentScale})`;
+            imageContainer.style.transform = `translate(${currentX}px, ${currentY}px)`;
+            zoomIndicator.textContent = `${Math.round(currentScale * 100)}%`;
+        }
+
+        function zoomIn() {
+            currentScale = Math.min(5, currentScale * 1.2);
+            updateViewerTransform();
+        }
+
+        function zoomOut() {
+            currentScale = Math.max(0.5, currentScale * 0.8);
+            updateViewerTransform();
+        }
+
+        function resetZoom() {
+            currentScale = 1;
+            currentX = 0;
+            currentY = 0;
+            updateViewerTransform();
+        }
+
+        function closeImageViewer() {
+            imageViewer.style.display = 'none';
+        }
+
+        imageContainer.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', endDrag);
+
+        imageContainer.addEventListener('touchstart', handleTouchStart);
+        imageContainer.addEventListener('touchmove', handleTouchMove);
+        imageContainer.addEventListener('touchend', handleTouchEnd);
+
+        function startDrag(e) {
+            isDragging = true;
+            startX = e.clientX - currentX;
+            startY = e.clientY - currentY;
+            imageContainer.style.cursor = 'grabbing';
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            currentX = e.clientX - startX;
+            currentY = e.clientY - startY;
+            updateViewerTransform();
+        }
+
+        function endDrag() {
+            isDragging = false;
+            imageContainer.style.cursor = 'grab';
+        }
+
+        function handleTouchStart(e) {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                startX = e.touches[0].clientX - currentX;
+                startY = e.touches[0].clientY - currentY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialScale = currentScale;
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (e.touches.length === 1 && isDragging) {
+                currentX = e.touches[0].clientX - startX;
+                currentY = e.touches[0].clientY - startY;
+                updateViewerTransform();
+            } else if (e.touches.length === 2) {
+                e.preventDefault();
+                const currentDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                
+                if (initialDistance > 0) {
+                    currentScale = Math.max(0.5, Math.min(5, initialScale * (currentDistance / initialDistance)));
+                    updateViewerTransform();
+                }
+            }
+        }
+
+        function handleTouchEnd() {
+            isDragging = false;
+            initialDistance = 0;
+        }
+
+        imageViewer.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            currentScale = Math.max(0.5, Math.min(5, currentScale * zoomFactor));
+            updateViewerTransform();
+        });
+
+        imageContainer.addEventListener('dblclick', resetZoom);
+
+        function openQrModal(qrNumber) {
+            const modal = document.getElementById('qrModal');
+            const modalTitle = document.getElementById('qrModalTitle');
+            const modalQrImage = document.getElementById('modalQrImage');
+            
+            modalTitle.textContent = `客服微信${qrNumber}`;
+            modalQrImage.src = `qrcode${qrNumber}.webp`;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('qrModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const qrModal = document.getElementById('qrModal');
+            if (event.target === qrModal) {
+                closeModal();
+            }
+            
+            if (event.target === imageViewer) {
+                closeImageViewer();
+            }
+        }
+
+        // 添加错误处理
+        document.addEventListener('error', function(e) {
+            if (e.target.tagName === 'IMG') {
+                console.warn('图片加载失败:', e.target.src);
+                // 可以在这里添加备用图片逻辑
+            }
+        }, true);
+    </script>
+</body>
+</html>
